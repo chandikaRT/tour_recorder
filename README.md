@@ -23,6 +23,13 @@ screenshots and description.
   (Not Started / In Progress / Completed with step counts).
 - **Native playback**: guides run in Odoo's manual tour mode, ending with the
   usual rainbow-man "Tour completed!" effect.
+- **No pointer conflicts**: Odoo's built-in onboarding tours share the same
+  animated pointer as this module, so a pending native tour used to make the
+  recorder's pointer jump/misalign (differently per user and screen size). On
+  load the module now auto-consumes the native onboarding tours for the current
+  user — the automatic, org-wide equivalent of the developer menu's *Disable
+  Tours* — so only recorded guides drive the pointer. (Recorded guides are
+  untouched; they start manually and never auto-run.)
 - **Data-type validation**: a step can require the user's input to be a valid
   type before the tour will advance — *required, whole number, decimal, email,
   phone, URL, date, letters, letters+numbers,* or a **custom regex**. Wrong input
