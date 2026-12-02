@@ -236,3 +236,29 @@ $tr-save-green: #2ea44f;
         outline: none;
     }
 }
+
+// -------------------- Drag-to-column step overlay --------------------
+.o_tr_drag_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1074;
+    pointer-events: none; // the board stays draggable underneath
+    border: 3px solid rgba(122, 46, 78, 0.9);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.o_tr_drag_overlay .o_tr_drag_msg {
+    margin-top: 14vh;
+    max-width: 560px;
+    padding: 14px 24px;
+    background: #7a2e4e;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
