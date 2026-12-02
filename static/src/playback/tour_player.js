@@ -511,32 +511,46 @@ export const tourPlayerService = {
                 return queryWithDialogPriority(currentTrigger);
             }
 
+            // Helper: only touch a DOM property when it actually changes. Writing
+            // on every animation frame (60/sec) keeps mutating the DOM, which
+            // continuously resets Odoo's ~750ms "page quiet" timer so the tour
+            // engine never re-checks the current step — the drag step then never
+            // advances. Guarding every write keeps the DOM quiet between changes.
+            function setStyle(el, prop, value) {
+                if (el.style[prop] !== value) {
+                    el.style[prop] = value;
+                }
+            }
+
             function updatePosition() {
                 if (currentDragStep) {
                     // Full-screen instruction instead of a single-element highlight.
-                    div.style.display = "none";
-                    dragMsg.textContent = currentDragText || "";
-                    dragOverlay.style.display = "flex";
+                    setStyle(div, "display", "none");
+                    const txt = currentDragText || "";
+                    if (dragMsg.textContent !== txt) {
+                        dragMsg.textContent = txt;
+                    }
+                    setStyle(dragOverlay, "display", "flex");
                     return;
                 }
-                dragOverlay.style.display = "none";
+                setStyle(dragOverlay, "display", "none");
                 const target = getTargetEl();
                 if (!target) {
-                    div.style.display = "none";
+                    setStyle(div, "display", "none");
                     return;
                 }
                 const rect = target.getBoundingClientRect();
                 // Guard: element present but inside a collapsed/hidden ancestor
                 if (rect.width === 0 && rect.height === 0) {
-                    div.style.display = "none";
+                    setStyle(div, "display", "none");
                     return;
                 }
                 const pad = 8;
-                div.style.display = "block";
-                div.style.top    = `${rect.top    - pad}px`;
-                div.style.left   = `${rect.left   - pad}px`;
-                div.style.width  = `${rect.width  + pad * 2}px`;
-                div.style.height = `${rect.height + pad * 2}px`;
+                setStyle(div, "display", "block");
+                setStyle(div, "top",    `${rect.top    - pad}px`);
+                setStyle(div, "left",   `${rect.left   - pad}px`);
+                setStyle(div, "width",  `${rect.width  + pad * 2}px`);
+                setStyle(div, "height", `${rect.height + pad * 2}px`);
             }
 
             function tick() {
