@@ -40,6 +40,7 @@ This is a clean-room implementation for Odoo 17.
             "tour_recorder/static/src/manager/edit_steps_dialog.js",
             "tour_recorder/static/src/manager/edit_steps_dialog.xml",
             "tour_recorder/static/src/playback/tour_player.js",
+            "tour_recorder/static/src/playback/disable_native_tours.js",
             "tour_recorder/static/src/systray/record_systray.js",
             "tour_recorder/static/src/systray/record_systray.xml",
             "tour_recorder/static/src/systray/guides_systray.js",

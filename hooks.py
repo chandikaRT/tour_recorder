@@ -44,15 +44,25 @@ def pre_init_hook(env):
     if not views:
         return
 
-    # Collect sel_groups_* field names that actually exist right now.
-    cr.execute("""
-        SELECT name FROM ir_model_fields
-        WHERE model = 'res.users' AND name LIKE 'sel_groups_%%'
-    """)
-    existing = {r[0] for r in cr.fetchall()}
+    # sel_groups_* fields are not stored in ir_model_fields: Odoo generates them from
+    # the current groups (res.groups.get_groups_by_application), so compare against
+    # exactly those names. Checking ir_model_fields made every such view look stale,
+    # including Odoo's own base.user_groups_view (the Access Rights tick boxes), which
+    # was then archived on install.
+    from odoo.addons.base.models.res_users import name_selection_groups
+
+    existing = {
+        name_selection_groups(groups.ids)
+        for _app, kind, groups, *_rest in env["res.groups"].get_groups_by_application()
+        if kind == "selection"
+    }
+    # Odoo regenerates base.user_groups_view itself whenever groups change: never touch it.
+    keep = env.ref("base.user_groups_view", raise_if_not_found=False)
 
     stale_ids = []
     for view_id, arch in views:
+        if keep and view_id == keep.id:
+            continue
         referenced = set(re.findall(r'sel_groups_[\d_]+', arch or ''))
         missing = referenced - existing
         if missing:

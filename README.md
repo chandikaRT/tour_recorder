@@ -29,6 +29,13 @@ screenshots and description.
   (Not Started / In Progress / Completed with step counts).
 - **Native playback**: guides run in Odoo's manual tour mode, ending with the
   usual rainbow-man "Tour completed!" effect.
+- **No pointer conflicts**: Odoo's built-in onboarding tours share the same
+  animated pointer as this module, so a pending native tour used to make the
+  recorder's pointer jump/misalign (differently per user and screen size). On
+  load the module now auto-consumes the native onboarding tours for the current
+  user — the automatic, org-wide equivalent of the developer menu's *Disable
+  Tours* — so only recorded guides drive the pointer. (Recorded guides are
+  untouched; they start manually and never auto-run.)
 - **Data-type validation**: a step can require the user's input to be a valid
   type before the tour will advance — *required, whole number, decimal, email,
   phone, URL, date, letters, letters+numbers,* or a **custom regex**. Wrong input
@@ -129,3 +136,13 @@ This module was written against Odoo **17.0** and deliberately differs from a
   Steps**.
 - A guide must be played from a screen where its first step's element exists
   (same as any Odoo tour).
+
+## Deploy (CI/CD)
+
+`.github/workflows/sync-to-jinstage.yml`: every push to `main` (or a manual run) copies this
+repo into `rohanabalagalla/JinStage`, branch `V17-Modules-ISO`, folder `tour_recorder`; that push
+starts the Odoo.sh build of V17 Modules ISO. It refuses to overwrite a higher version already on
+JinStage, so bump `version` in `__manifest__.py` with every change that must be upgraded.
+
+Needs the repository secret `JINSTAGE_TOKEN`: a GitHub token with write access to
+`rohanabalagalla/JinStage` (Settings > Secrets and variables > Actions).
