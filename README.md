@@ -130,3 +130,13 @@ This module was written against Odoo **17.0** and deliberately differs from a
   Steps**.
 - A guide must be played from a screen where its first step's element exists
   (same as any Odoo tour).
+
+## Deploy (CI/CD)
+
+`.github/workflows/sync-to-jinstage.yml`: every push to `main` (or a manual run) copies this
+repo into `rohanabalagalla/JinStage`, branch `V17-Modules-ISO`, folder `tour_recorder`; that push
+starts the Odoo.sh build of V17 Modules ISO. It refuses to overwrite a higher version already on
+JinStage, so bump `version` in `__manifest__.py` with every change that must be upgraded.
+
+Needs the repository secret `JINSTAGE_TOKEN`: a GitHub token with write access to
+`rohanabalagalla/JinStage` (Settings > Secrets and variables > Actions).
