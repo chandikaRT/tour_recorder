@@ -20,10 +20,14 @@ screenshots and description.
   commands and tooltips.
 - **Drag-to-column steps**: for kanban boards (e.g. moving a record between
   stages), set a step's **Run = `drag`** with the **CSS selector pointing at the
-  destination column** (the drop zone, e.g. `.o_kanban_group[data-id="3"]`). The
-  guide highlights that column and the step completes once the learner drops a
-  card into it. (Useful where a stage can only be changed by dragging — e.g. a
-  record whose status bar is hidden.)
+  destination column** (the drop zone). The guide shows a **full-screen
+  instruction overlay** (the step's tooltip, e.g. *"Drag the ticket from New to
+  Validated"*) rather than highlighting one column, and the step completes once a
+  card is dropped into the destination. The board stays fully visible and
+  draggable. (Useful where a stage can only be changed by dragging — e.g. a record
+  whose status bar is hidden.) Kanban columns have no stable stage-id attribute, so
+  target by **position**, e.g. `.o_kanban_group:nth-child(3)` for the 3rd stage
+  column.
 - **Assignment & progress**: assign guides to users; the backend **Tour Recorder**
   app shows a **Steps** tab and a live **User Progress** tab
   (Not Started / In Progress / Completed with step counts).

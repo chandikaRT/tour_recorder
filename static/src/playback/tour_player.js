@@ -458,6 +458,25 @@ export const tourPlayerService = {
             div.style.display = "none";
             document.body.appendChild(div);
 
+            // Drag-to-column steps don't highlight a single element (that reads as
+            // "click here"). Instead a full-screen overlay with a centred
+            // instruction tells the learner to drag; the board stays visible and
+            // draggable underneath (pointer-events: none). Text set per step.
+            const dragOverlay = document.createElement("div");
+            dragOverlay.className = "o_tr_drag_overlay";
+            dragOverlay.style.display = "none";
+            dragOverlay.innerHTML = '<div class="o_tr_drag_msg"></div>';
+            document.body.appendChild(dragOverlay);
+            const dragMsg = dragOverlay.querySelector(".o_tr_drag_msg");
+            let currentDragText = "";
+            // Hide the native tour pointer/bubble while a drag step is active so it
+            // doesn't also point at the (now invisible) destination column.
+            const dragStyle = document.createElement("style");
+            dragStyle.textContent = "";
+            document.head.appendChild(dragStyle);
+            const DRAG_HIDE_POINTER =
+                ".o_tour_pointer, .o_tour_pointer_content { display: none !important; }";
+
             let currentTrigger = null;
             // When non-null, only a <select> change event with this exact value is
             // allowed through to the tour engine.  Any other selection is silently
@@ -493,6 +512,14 @@ export const tourPlayerService = {
             }
 
             function updatePosition() {
+                if (currentDragStep) {
+                    // Full-screen instruction instead of a single-element highlight.
+                    div.style.display = "none";
+                    dragMsg.textContent = currentDragText || "";
+                    dragOverlay.style.display = "flex";
+                    return;
+                }
+                dragOverlay.style.display = "none";
                 const target = getTargetEl();
                 if (!target) {
                     div.style.display = "none";
@@ -669,11 +696,14 @@ export const tourPlayerService = {
             rafId = requestAnimationFrame(tick);
 
             return {
-                setTrigger(trigger, requiredValue, allowBlur = false, noLock = false, enterStep = false, dragStep = false) {
+                setTrigger(trigger, requiredValue, allowBlur = false, noLock = false, enterStep = false, dragStep = false, dragText = "") {
                     stepLocked = false; // new step ready — re-enable interaction
                     currentTrigger = trigger;
                     currentEnterStep = !!enterStep;
                     currentDragStep = !!dragStep;
+                    currentDragText = dragText || "";
+                    // Hide the native pointer only while a drag step is current.
+                    dragStyle.textContent = currentDragStep ? DRAG_HIDE_POINTER : "";
                     currentAllowBlur = !!allowBlur;
                     currentNoLock = !!noLock;
                     currentRequiredValue = requiredValue || null;
@@ -705,6 +735,12 @@ export const tourPlayerService = {
                     document.removeEventListener("keydown",     onEnterKey,         true);
                     if (div.parentNode) {
                         div.parentNode.removeChild(div);
+                    }
+                    if (dragOverlay.parentNode) {
+                        dragOverlay.parentNode.removeChild(dragOverlay);
+                    }
+                    if (dragStyle.parentNode) {
+                        dragStyle.parentNode.removeChild(dragStyle);
                     }
                 },
             };
@@ -902,7 +938,8 @@ export const tourPlayerService = {
                                 stepData.consumeEvent === "blur",
                                 stepData.consumeEvent === CONSUME_EVENT,
                                 !!stepData.tr_enter,
-                                !!stepData.tr_drag
+                                !!stepData.tr_drag,
+                                stepData.tr_drag ? stepData.content || "" : ""
                             );
                         }
                         await orm.call("tour.recorder", "set_progress", [
@@ -1045,7 +1082,8 @@ export const tourPlayerService = {
                     steps[0].consumeEvent === "blur",
                     steps[0].consumeEvent === CONSUME_EVENT,
                     !!steps[0].tr_enter,
-                    !!steps[0].tr_drag
+                    !!steps[0].tr_drag,
+                    steps[0].tr_drag ? steps[0].content || "" : ""
                 );
             }
 
