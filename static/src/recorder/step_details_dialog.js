@@ -79,6 +79,7 @@ export class StepDetailsDialog extends Component {
             ["press Enter", "Press Enter"],
             ["press Escape", "Press Escape"],
             ["press Tab", "Press Tab"],
+            ["drag", "Drag to column"],
         ];
     }
 

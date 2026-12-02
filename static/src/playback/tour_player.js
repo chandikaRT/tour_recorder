@@ -91,6 +91,15 @@ export const tourPlayerService = {
                     // loses focus, e.g. after the learner presses Tab.
                     step.run = () => {};
                     step.consumeEvent = "blur";
+                } else if (typeof s.run === "string" && s.run.trim() === "drag") {
+                    // Drag-to-column: the trigger is the DESTINATION column (drop
+                    // zone). The step finishes when a card lands in it (detected by
+                    // the validator's drag watcher, which dispatches CONSUME_EVENT on
+                    // the column). The pointer-blocker is disabled for this step so
+                    // the learner can freely pick up a card from another column.
+                    step.run = () => {};
+                    step.consumeEvent = CONSUME_EVENT;
+                    step.tr_drag = true;
                 } else if (s.run) {
                     step.run = s.run;
                     // When the intended action is a click, tell the engine to
@@ -196,6 +205,10 @@ export const tourPlayerService = {
         // ---------------------------------------------------------------
         function createValidator(steps, tourKey) {
             let errorEl = null;
+            // Baseline card count of a drag step's destination column, captured
+            // when the step becomes current; the step finishes once the column
+            // gains a card (see checkDrag).
+            let dragBaseline = null;
 
             function currentStep() {
                 let idx = 0;
@@ -290,10 +303,45 @@ export const tourPlayerService = {
                 }
             }
 
+            // Number of kanban cards currently inside a drag step's destination
+            // column (the step's trigger), or null when it's not a drag step /
+            // the column isn't rendered yet.
+            function dragColumnCount(step) {
+                if (!step || !step.tr_drag) {
+                    return null;
+                }
+                const col = resolveElement(step, null);
+                return col ? col.querySelectorAll(".o_kanban_record").length : null;
+            }
+
+            // Drag-to-column gate: once the destination column holds more cards
+            // than when the step started, a card was dropped in — finish the step
+            // by dispatching the consume event on the column (a stable element the
+            // engine keeps watching). Dispatched every poll until the step
+            // advances, so a transient re-render of the column can't lose it.
+            function checkDrag(step) {
+                const col = resolveElement(step, null);
+                if (!col) {
+                    return;
+                }
+                const count = col.querySelectorAll(".o_kanban_record").length;
+                if (dragBaseline == null) {
+                    dragBaseline = count; // first observation
+                    return;
+                }
+                if (count > dragBaseline) {
+                    col.dispatchEvent(new CustomEvent(CONSUME_EVENT, { bubbles: true }));
+                }
+            }
+
             // Called from the poll loop: catches pre-filled valid fields and any
             // input event we might have missed. Never nags with an error.
             function checkCurrent() {
                 const step = currentStep();
+                if (step && step.tr_drag) {
+                    checkDrag(step);
+                    return;
+                }
                 if (!isValidated(step)) {
                     clearError();
                     return;
@@ -306,6 +354,9 @@ export const tourPlayerService = {
 
             function onStepChange() {
                 clearError();
+                // Re-baseline the drag detector for the new step (if it's a drag
+                // step and its column is already on screen).
+                dragBaseline = dragColumnCount(currentStep());
             }
 
             const handler = onInput;
@@ -424,6 +475,10 @@ export const tourPlayerService = {
             // tr_validated) once the value commits, so the synthetic "change"
             // below must not fire for them (see onEnterKey).
             let currentEnterStep = false;
+            // True for "drag to column" steps: the learner must pick up a card from
+            // ANOTHER column and drop it on the target, so the pointer-blocker must
+            // let every pointer event through (see onCapturingPointer).
+            let currentDragStep = false;
             let rafId = null;
             let transitionTimer = null;
             // True after a click passes through to the tour engine and before the
@@ -475,6 +530,9 @@ export const tourPlayerService = {
                 // The stop-tour button must always pass through regardless of step
                 // state — the spotlight must never trap the user with no exit.
                 if (e.target && e.target.closest && e.target.closest(".o_tr_stop_btn")) return;
+                // Drag-to-column steps: never block — the learner drags a card from
+                // a different column onto the highlighted destination.
+                if (currentDragStep) return;
 
                 if (stepLocked) {
                     // The trigger element has left the DOM (e.g. a wizard was closed
@@ -611,10 +669,11 @@ export const tourPlayerService = {
             rafId = requestAnimationFrame(tick);
 
             return {
-                setTrigger(trigger, requiredValue, allowBlur = false, noLock = false, enterStep = false) {
+                setTrigger(trigger, requiredValue, allowBlur = false, noLock = false, enterStep = false, dragStep = false) {
                     stepLocked = false; // new step ready — re-enable interaction
                     currentTrigger = trigger;
                     currentEnterStep = !!enterStep;
+                    currentDragStep = !!dragStep;
                     currentAllowBlur = !!allowBlur;
                     currentNoLock = !!noLock;
                     currentRequiredValue = requiredValue || null;
@@ -842,7 +901,8 @@ export const tourPlayerService = {
                                 reqVal,
                                 stepData.consumeEvent === "blur",
                                 stepData.consumeEvent === CONSUME_EVENT,
-                                !!stepData.tr_enter
+                                !!stepData.tr_enter,
+                                !!stepData.tr_drag
                             );
                         }
                         await orm.call("tour.recorder", "set_progress", [
@@ -940,6 +1000,7 @@ export const tourPlayerService = {
                 consumeEvent: builtSteps[i].consumeEvent,
                 tr_enter: builtSteps[i].tr_enter,
                 tr_apply: builtSteps[i].tr_apply,
+                tr_drag: builtSteps[i].tr_drag,
             }));
             const total = steps.length;
             if (!total) {
@@ -983,7 +1044,8 @@ export const tourPlayerService = {
                     firstReqVal,
                     steps[0].consumeEvent === "blur",
                     steps[0].consumeEvent === CONSUME_EVENT,
-                    !!steps[0].tr_enter
+                    !!steps[0].tr_enter,
+                    !!steps[0].tr_drag
                 );
             }
 

@@ -18,6 +18,12 @@ screenshots and description.
   box** filters the list by name or description as you type.
 - **Edit Steps**: reorder steps and fine-tune CSS selectors, positions, run
   commands and tooltips.
+- **Drag-to-column steps**: for kanban boards (e.g. moving a record between
+  stages), set a step's **Run = `drag`** with the **CSS selector pointing at the
+  destination column** (the drop zone, e.g. `.o_kanban_group[data-id="3"]`). The
+  guide highlights that column and the step completes once the learner drops a
+  card into it. (Useful where a stage can only be changed by dragging — e.g. a
+  record whose status bar is hidden.)
 - **Assignment & progress**: assign guides to users; the backend **Tour Recorder**
   app shows a **Steps** tab and a live **User Progress** tab
   (Not Started / In Progress / Completed with step counts).

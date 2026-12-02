@@ -80,6 +80,7 @@ export class EditStepsDialog extends Component {
             ["press Enter", "press Enter"],
             ["press Escape", "press Escape"],
             ["press Tab", "press Tab"],
+            ["drag", "drag to column"],
         ];
     }
 
