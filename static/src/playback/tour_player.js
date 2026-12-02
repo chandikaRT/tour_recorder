@@ -325,8 +325,13 @@ export const tourPlayerService = {
                     return;
                 }
                 const count = col.querySelectorAll(".o_kanban_record").length;
-                if (dragBaseline == null) {
-                    dragBaseline = count; // first observation
+                // Re-baseline downward: the first observation can happen before a
+                // search/filter re-renders the board with fewer cards (or the learner
+                // may drag a card out first). Lowering the baseline to any smaller
+                // count makes the step settle on the filtered board, so a later drop
+                // is still detected as count > baseline.
+                if (dragBaseline == null || count < dragBaseline) {
+                    dragBaseline = count;
                     return;
                 }
                 if (count > dragBaseline) {
