@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class TourRecorderProgress(models.Model):
@@ -13,8 +13,32 @@ class TourRecorderProgress(models.Model):
     user_id = fields.Many2one(
         "res.users", string="User", required=True, ondelete="cascade", index=True
     )
+    # Related fields, stored so the progress report can group/filter on them.
+    company_id = fields.Many2one(
+        "res.company", string="Company", related="tour_id.company_id", store=True
+    )
+    verification_required = fields.Boolean(
+        related="tour_id.verification_required", store=True
+    )
     steps_completed = fields.Integer(string="Steps Completed", default=0)
     total = fields.Integer(string="Total", related="tour_id.step_count", store=True)
+    completion_rate = fields.Float(
+        string="Completion (%)",
+        compute="_compute_completion_rate",
+        store=True,
+        group_operator="avg",
+        help="Share of the tour's steps the user has completed.",
+    )
+    # A single measure (1 per completed record) that lets the pivot/graph report
+    # count completions and compute completion ratios by tour, user or company.
+    done = fields.Integer(
+        string="Completed",
+        compute="_compute_done",
+        store=True,
+        group_operator="sum",
+        help="1 when the guide counts as done for this user (completed, and "
+        "verified too when the guide requires verification), else 0.",
+    )
     status = fields.Selection(
         [
             ("not_started", "Not Started"),
@@ -47,3 +71,21 @@ class TourRecorderProgress(models.Model):
             "A progress record already exists for this user and tour.",
         ),
     ]
+
+    @api.depends("steps_completed", "total", "status")
+    def _compute_completion_rate(self):
+        for rec in self:
+            if rec.status == "completed":
+                rec.completion_rate = 100.0
+            elif rec.total:
+                rec.completion_rate = 100.0 * rec.steps_completed / rec.total
+            else:
+                rec.completion_rate = 0.0
+
+    @api.depends("status", "verified", "verification_required")
+    def _compute_done(self):
+        for rec in self:
+            if rec.verification_required:
+                rec.done = 1 if (rec.status == "completed" and rec.verified) else 0
+            else:
+                rec.done = 1 if rec.status == "completed" else 0

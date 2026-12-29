@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===================== PIVOT (report) ===================== -->
+    <record id="view_tour_progress_pivot" model="ir.ui.view">
+        <field name="name">tour.recorder.progress.pivot</field>
+        <field name="model">tour.recorder.progress</field>
+        <field name="arch" type="xml">
+            <pivot string="Tour Progress Analysis" sample="1">
+                <field name="tour_id" type="row"/>
+                <field name="status" type="col"/>
+                <field name="done" type="measure"/>
+                <field name="completion_rate" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ===================== GRAPH (report) ===================== -->
+    <record id="view_tour_progress_graph" model="ir.ui.view">
+        <field name="name">tour.recorder.progress.graph</field>
+        <field name="model">tour.recorder.progress</field>
+        <field name="arch" type="xml">
+            <graph string="Tour Progress Analysis" type="bar" sample="1">
+                <field name="tour_id"/>
+                <field name="status"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ========================= TREE ========================== -->
+    <record id="view_tour_progress_tree" model="ir.ui.view">
+        <field name="name">tour.recorder.progress.tree</field>
+        <field name="model">tour.recorder.progress</field>
+        <field name="arch" type="xml">
+            <tree string="Tour Progress" create="false" edit="false" delete="false">
+                <field name="tour_id"/>
+                <field name="user_id"/>
+                <field name="company_id" optional="hide" groups="base.group_multi_company"/>
+                <field name="steps_completed"/>
+                <field name="total"/>
+                <field name="completion_rate" optional="show"/>
+                <field name="status" widget="badge"
+                       decoration-info="status == 'not_started'"
+                       decoration-warning="status == 'in_progress'"
+                       decoration-success="status == 'completed'"/>
+                <field name="verification_required" optional="hide"/>
+                <field name="best_score" string="Best Score (%)" optional="show"/>
+                <field name="challenge_attempts" string="Attempts" optional="hide"/>
+                <field name="verified" widget="boolean_toggle" readonly="1" optional="show"/>
+                <field name="last_update" optional="show"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- ======================== SEARCH ========================= -->
+    <record id="view_tour_progress_search" model="ir.ui.view">
+        <field name="name">tour.recorder.progress.search</field>
+        <field name="model">tour.recorder.progress</field>
+        <field name="arch" type="xml">
+            <search string="Tour Progress">
+                <field name="tour_id"/>
+                <field name="user_id"/>
+                <filter string="Completed" name="completed"
+                        domain="[('status', '=', 'completed')]"/>
+                <filter string="In Progress" name="in_progress"
+                        domain="[('status', '=', 'in_progress')]"/>
+                <filter string="Not Started" name="not_started"
+                        domain="[('status', '=', 'not_started')]"/>
+                <separator/>
+                <filter string="Verified" name="verified"
+                        domain="[('verified', '=', True)]"/>
+                <filter string="My Progress" name="my_progress"
+                        domain="[('user_id', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Tour" name="group_tour"
+                            context="{'group_by': 'tour_id'}"/>
+                    <filter string="User" name="group_user"
+                            context="{'group_by': 'user_id'}"/>
+                    <filter string="Status" name="group_status"
+                            context="{'group_by': 'status'}"/>
+                    <filter string="Company" name="group_company"
+                            context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ======================== ACTION ========================= -->
+    <record id="action_tour_progress_report" model="ir.actions.act_window">
+        <field name="name">Progress Analysis</field>
+        <field name="res_model">tour.recorder.progress</field>
+        <field name="view_mode">pivot,graph,tree</field>
+        <field name="search_view_id" ref="view_tour_progress_search"/>
+        <field name="context">{'search_default_group_tour': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No progress to analyse yet
+            </p>
+            <p>
+                Once users start playing your guides, their completion and
+                challenge results appear here. Pivot and group by tour, user or
+                status to see who has finished what.
+            </p>
+        </field>
+    </record>
+
+</odoo>

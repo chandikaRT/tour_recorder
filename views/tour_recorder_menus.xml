@@ -7,11 +7,25 @@
               groups="group_tour_user"
               sequence="90"/>
 
+    <menuitem id="menu_tour_dashboard"
+              name="Dashboard"
+              parent="menu_tour_recorder_root"
+              action="action_tour_dashboard"
+              groups="group_tour_manager"
+              sequence="5"/>
+
     <menuitem id="menu_tour_recorder_manage"
               name="Manage Tours"
               parent="menu_tour_recorder_root"
               action="action_tour_recorder"
               groups="group_tour_user"
               sequence="10"/>
+
+    <menuitem id="menu_tour_progress_report"
+              name="Progress Analysis"
+              parent="menu_tour_recorder_root"
+              action="action_tour_progress_report"
+              groups="group_tour_manager"
+              sequence="25"/>
 
 </odoo>

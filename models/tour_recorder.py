@@ -40,6 +40,30 @@ class TourRecorder(models.Model):
     step_count = fields.Integer(string="Step Count", compute="_compute_step_count", store=True)
     tour_key = fields.Char(string="Tour Key", compute="_compute_tour_key")
 
+    # --- Progress roll-ups (for the dashboard kanban) ---
+    assigned_count = fields.Integer(
+        string="Assigned", compute="_compute_progress_stats"
+    )
+    completed_count = fields.Integer(
+        string="Completed", compute="_compute_progress_stats"
+    )
+    in_progress_count = fields.Integer(
+        string="In Progress", compute="_compute_progress_stats"
+    )
+    not_started_count = fields.Integer(
+        string="Not Started", compute="_compute_progress_stats"
+    )
+    verified_count = fields.Integer(
+        string="Verified", compute="_compute_progress_stats"
+    )
+    completion_rate = fields.Integer(
+        string="Completion (%)", compute="_compute_progress_stats",
+        help="Percentage of assigned users who have finished this guide.",
+    )
+    avg_best_score = fields.Float(
+        string="Avg. Challenge Score", compute="_compute_progress_stats"
+    )
+
     verification_required = fields.Boolean(
         string="Verification Required",
         default=False,
@@ -57,6 +81,37 @@ class TourRecorder(models.Model):
     def _compute_tour_key(self):
         for rec in self:
             rec.tour_key = "tour_recorder_%s" % rec.id if rec.id else False
+
+    @api.depends(
+        "user_ids",
+        "progress_ids.status",
+        "progress_ids.verified",
+        "progress_ids.best_score",
+        "verification_required",
+    )
+    def _compute_progress_stats(self):
+        """Roll up each guide's user-progress rows for the dashboard cards."""
+        for rec in self:
+            progresses = rec.progress_ids
+            assigned = len(rec.user_ids) or len(progresses)
+            if rec.verification_required:
+                completed = len(
+                    progresses.filtered(lambda p: p.status == "completed" and p.verified)
+                )
+            else:
+                completed = len(progresses.filtered(lambda p: p.status == "completed"))
+            scored = progresses.filtered(lambda p: p.challenge_attempts > 0)
+            rec.assigned_count = assigned
+            rec.completed_count = completed
+            rec.in_progress_count = len(
+                progresses.filtered(lambda p: p.status == "in_progress")
+            )
+            rec.not_started_count = max(assigned - completed - rec.in_progress_count, 0)
+            rec.verified_count = len(progresses.filtered(lambda p: p.verified))
+            rec.completion_rate = round(100.0 * completed / assigned) if assigned else 0
+            rec.avg_best_score = (
+                sum(scored.mapped("best_score")) / len(scored) if scored else 0.0
+            )
 
     # ------------------------------------------------------------------
     # ORM overrides: keep creator assigned and progress rows in sync
