@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Interactive User Guide & Tour Recorder",
-    "version": "17.0.1.8.3",
+    "version": "17.0.1.9.0",
     "summary": "Record, assign and play no-code interactive guides using Odoo's native tour engine.",
     "description": """
 Interactive User Guide & Tour Recorder
@@ -24,6 +24,8 @@ This is a clean-room implementation for Odoo 17.
         "security/tour_recorder_security.xml",
         "security/ir.model.access.csv",
         "views/tour_recorder_views.xml",
+        "views/tour_recorder_progress_views.xml",
+        "views/tour_recorder_dashboard_views.xml",
         "views/tour_recorder_menus.xml",
         "views/tour_recorder_wizard_views.xml",
     ],

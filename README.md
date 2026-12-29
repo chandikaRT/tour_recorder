@@ -31,6 +31,14 @@ screenshots and description.
 - **Assignment & progress**: assign guides to users; the backend **Tour Recorder**
   app shows a **Steps** tab and a live **User Progress** tab
   (Not Started / In Progress / Completed with step counts).
+- **Progress dashboard & report** (managers): the **Tour Recorder** app opens on a
+  **Dashboard** of one card per guide — a completion bar plus Completed /
+  In Progress / Not Started counts, assigned-user and step totals, and (for
+  guides that require it) how many users are verified. A separate **Progress
+  Analysis** menu gives a **pivot and graph report** over every user's progress:
+  group and filter by tour, user, status or company, and measure completions and
+  average completion rate. Both read the same `tour.recorder.progress` records
+  that playback keeps up to date, so they are always live.
 - **Native playback**: guides run in Odoo's manual tour mode, ending with the
   usual rainbow-man "Tour completed!" effect.
 - **No pointer conflicts**: Odoo's built-in onboarding tours share the same
